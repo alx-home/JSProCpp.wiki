@@ -1,5 +1,3 @@
-[![Build](https://github.com/alx-home/promise/actions/workflows/build.yml/badge.svg)](https://github.com/alx-home/promise/actions/workflows/build.yml)
-
 # alx-home promise
 
 Coroutine-native Promise implementation for C++20 with a JavaScript-like feel. Chain `Then`,
@@ -275,6 +273,8 @@ auto done = prom
 
 (void)co_await done;
 ```
+
+# Using non-promise lambdas in Then/Catch/Finally
 
 You can also chain `Then`, `Catch`, and `Finally` with non-promise lambdas.
 The return values are wrapped into promises automatically.
