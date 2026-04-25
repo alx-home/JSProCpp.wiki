@@ -12,7 +12,12 @@ control, while keeping the ergonomics of JS Promises in modern C++.
 - C++20 coroutine promise type with `co_await` support.
 - Chaining: `Then`, `Catch`, `Finally`.
 - Resolver promises: `Promise<T, true>` plus `Resolve<T>` and `Reject`.
-- Helpers: `promise::All(...)` and `promise::Pure<T>()`.
+- Helpers: `promise::All(...)`, `promise::Race(...)`, and `promise::Create<T>()`.
+- Works with both coroutine and non-coroutine callables passed to `MakePromise`.
+- `CVPromise` helper for condition-variable-style async notification.
+- `StatePromise` helper for ready/done state signaling across coroutines.
+- `promise::Pool<SIZE>` and `promise::MessageQueue` for dispatching work onto worker threads.
+- State inspection via `Done()`, `Resolved()`, `Rejected()`, `Value()`, `Exception()`, `Awaiters()`, and `UseCount()`.
 - Optional leak detection via `PROMISE_MEMCHECK`.
 - Public handle types: `Promise<T>` (coroutine return), `WPromise<T>` (owning handle), and `VPromise` for type-erased pointers.
 - Lambdas are stored in the promise, so captures survive until resolution.
@@ -40,6 +45,11 @@ owning, awaitable handle you can store, pass around, or convert to type-erased p
 `ToPointer()` when you need to keep promises in containers or interfaces. `VPromise` uses `V` for
 Virtual (type-erased base class), and `WPromise` uses `W` for Wrapped (owning handle).
 
+Important: `WPromise<T>` is RAII-owning. If a live, non-detached promise reaches its destructor
+before it is done, the destructor waits for completion. This helps prevent unfinished async work
+from being dropped silently, but it also means true fire-and-forget flows should call `Detach()`
+explicitly.
+
 If a function returns a promise handle (not a coroutine), use `WPromise<T>`.
 There is no way in C++ to distinguish a function returning a promise from a coroutine promise
 type in the signature alone, so `Promise<T>` is reserved for coroutine return types.
@@ -50,9 +60,9 @@ type in the signature alone, so `Promise<T>` is reserved for coroutine return ty
 #include <promise/promise.h>
 #include <stdexcept>
 
-Promise<int> GetAnswer() {
+auto GetAnswer = MakePromise([] -> Promise<int> {
 	co_return 42;
-}
+});
 
 // Returning a promise handle (not a coroutine) uses WPromise<T>.
 WPromise<int> FetchCachedOrAsync(bool use_cache) {
@@ -63,7 +73,7 @@ WPromise<int> FetchCachedOrAsync(bool use_cache) {
 	return MakePromise([]() -> Promise<int> { co_return 42; });
 }
 
-Promise<void> Demo() {
+auto Demo = MakePromise([]() -> Promise<void> {
    auto result = co_await GetAnswer();
 
    auto chained = MakePromise([=]() -> Promise<int> {
@@ -81,21 +91,27 @@ Promise<void> Demo() {
                      // value is std::optional<int> because Catch returned void
                      co_return value.value_or(-1);
                   });
-}
+});
 ```
 
 ## Quick Card
 
 ```cpp
 #include <promise/promise.h>
+#include <promise/StatePromise.h>
 #include <stdexcept>
 
-auto [pure, resolve, reject] = promise::Pure<int>();
+auto [created, resolve, reject] = promise::Create<int>();
 resolve->operator()(7);
 
 auto all = promise::All(
 	MakePromise([]() -> Promise<int> { co_return 1; }),
 	MakePromise([]() -> Promise<int> { co_return 2; })
+);
+
+auto raced = promise::Race(
+	MakePromise([]() -> Promise<int> { co_return 1; }),
+	MakePromise([]() -> Promise<double> { co_return 2.5; })
 );
 
 auto prom = MakePromise([](Resolve<int> const&, Reject const& reject) -> Promise<int, true> {
@@ -111,6 +127,9 @@ auto [prom2, resolve2, reject2] = MakeRPromise(
 auto ok = Promise<int>::Resolve(5);
 auto err = Promise<int>::Reject(std::make_exception_ptr(std::runtime_error("fail")));
 auto err2 = MakeReject<Promise<int>, std::runtime_error>("failed fast");
+
+StatePromise state;
+state.Ready();
 ```
 
 ## Forwarding arguments into `MakePromise`
@@ -161,7 +180,7 @@ Example: safe value capture from a local scope
 ```cpp
 #include <promise/promise.h>
 
-Promise<std::string> MakeGreeting() {
+WPromise<std::string> MakeGreeting() {
 	std::string name = "Alex";
 	return MakePromise([=]() -> Promise<std::string> {
 		co_return "Hello, " + name;
@@ -177,7 +196,7 @@ Example: move-only capture kept alive through the chain
 #include <memory>
 #include <promise/promise.h>
 
-Promise<int> UseResource() {
+WPromise<int> UseResource() {
 	auto resource = std::make_unique<int>(7);
 	return MakePromise([res = std::move(resource)]() mutable -> Promise<int> {
 		co_return *res + 1;
@@ -221,6 +240,10 @@ auto prom2 = MakePromise([](Resolve<int> const&, Reject const& reject) -> Promis
 	co_return;
 });
 ```
+
+`MakeReject<EXCEPTION>(reject, ...)` is relaxed by default. If the promise is already rejected,
+it returns `false` instead of throwing. Use `MakeReject<EXCEPTION, false>(reject, ...)` when you
+want double rejects to raise an exception instead.
 
 ## `Promise::Resolve` and `Promise::Reject`
 
@@ -271,7 +294,7 @@ state is kept alive (for example by calling `Detach()` or storing the promise el
 ```cpp
 #include <promise/promise.h>
 
-auto [prom, resolve, reject] = promise::Pure<int>();
+auto [prom, resolve, reject] = promise::Create<int>();
 
 StartAsyncWork([resolve]() {
 	(*resolve)(42);
@@ -304,6 +327,130 @@ auto value = co_await prom;
 
 If you do not need to await the promise but want it to stay alive until resolved, call
 `Detach()` on the promise handle before it goes out of scope.
+
+## `promise::All` and `promise::Race`
+
+Use `promise::All(...)` to await every promise and collect all results in a tuple. Use
+`promise::Race(...)` to complete as soon as the first promise resolves or rejects.
+
+```cpp
+#include <promise/promise.h>
+#include <variant>
+
+auto first = promise::Race(
+	MakePromise([]() -> Promise<int> { co_return 1; }),
+	MakePromise([]() -> Promise<double> { co_return 2.5; })
+);
+
+auto value = co_await first; // std::variant<int, double>
+```
+
+Return-type rules for `All`:
+
+- `co_await promise::All(...)` yields a tuple of each resolved value.
+- If one of the awaited promises returns `void`, its tuple slot becomes `std::monostate`.
+
+Return-type rules for `Race`:
+
+- If all raced promises return the same non-void type, `co_await` yields that type.
+- If raced promises return different non-void types, `co_await` yields `std::variant<...>`.
+- If any raced promise returns `void`, the result becomes `std::optional<...>` (or `void` if all
+  are `void`).
+- If the first completed promise rejects, the race rejects and can be handled with `Catch`.
+
+## `CVPromise` for async notification
+
+`CVPromise` is a small condition-variable-style helper for coroutines. Include it with
+`#include <promise/CVPromise.h>` when you want one or more coroutines to wait for a signal.
+
+```cpp
+#include <promise/CVPromise.h>
+
+CVPromise ready;
+
+auto waiter = MakePromise([&]() -> Promise<void> {
+	try {
+		co_await *ready;
+	} catch (const CVPromise::End&) {
+		// The notifier was destroyed or rejected.
+	}
+	co_return;
+});
+
+ready.Notify(); // resolves the current waiters
+ready.Reset();  // resolves current waiters and arms the next wait
+```
+
+Notes:
+
+- `Wait()` returns a `WPromise<void>` and `CVPromise` can also be used directly in `co_await`.
+- `operator*()` returns the current `WPromise<void>`, so `co_await *ready;` is equivalent to `co_await ready.Wait();`.
+- `operator->()` gives access to the underlying promise handle for inspection such as `ready->Resolved()`.
+- `Notify()` resolves the current wait state.
+- `Reset()` resolves the current waiters and creates a fresh wait state for the next cycle.
+- Destroying a `CVPromise` rejects outstanding waiters with `CVPromise::End`.
+
+## `StatePromise` for ready/done workflows
+
+`StatePromise` combines two `CVPromise` instances into a small helper for state-machine style
+coordination between coroutines.
+
+```cpp
+#include <promise/StatePromise.h>
+
+StatePromise state;
+
+auto worker = MakePromise([&]() -> Promise<void> {
+	co_await state.WaitReady();
+	// Start work after the state becomes ready.
+	co_await state.WaitDone();
+	co_return;
+});
+
+state.Ready();
+state.Done();
+```
+
+Methods:
+
+- `WaitReady()` waits until `Ready()` is called.
+- `WaitDone()` waits until `Done()` is called.
+- `Wait()` races ready/done and resolves when one of them happens first.
+- `Reset()` arms the helper again for the next cycle.
+
+Destroying a `StatePromise` calls `Done()` so waiting coroutines are unblocked.
+
+## `promise::Pool` and `promise::MessageQueue`
+
+Use `promise::Pool<SIZE>` to dispatch work onto worker threads and get back promise handles.
+Use `promise::MessageQueue` when you specifically want a single-thread queue and need to funnel
+work back onto that queue thread.
+
+```cpp
+#include <promise/MessageQueue.h>
+
+promise::Pool<4> pool{"worker"};
+promise::MessageQueue queue{"ui"};
+
+auto background = pool.Dispatch([]() {
+	return 42;
+});
+
+auto ordered = queue.Ensure([]() {
+	// Continue on the queue thread.
+});
+
+auto value = co_await background;
+co_await ordered;
+```
+
+Notes:
+
+- `Dispatch(...)` returns a `WPromise<T>` or `WPromise<void>` depending on the callable.
+- Delayed execution is supported via `Dispatch(duration)` and `Dispatch(func, duration)`.
+- `MessageQueue::Ensure(...)` is the helper to use when a continuation must run in the message-queue thread context. In practice, use `co_await queue.Ensure();` to switch execution back into that queue when the current code may be running on a different thread, then continue the coroutine from there.
+- `Ensure(...)` is currently an alias for `Dispatch(...)` on a single worker thread.
+- `MessageQueue::ThreadId()` returns the queue thread id.
 
 ## Finally usage
 
@@ -362,6 +509,8 @@ Catch argument rules:
 - Typed `Catch(const T&)` is implemented by rethrowing the stored `std::exception_ptr` and
   catching `const T&`, so it works on standard-conforming compilers and only matches when the
   stored exception is of type `T`.
+- For typed `Catch(const T&)` that returns a promise, the exception is copied before the
+  continuation runs to avoid dangling references when the continuation is async.
 
 You can also use standard `try { } catch { }` inside a coroutine when awaiting another promise.
 Exceptions raised by an awaited promise propagate through `co_await` and can be handled normally.
@@ -371,7 +520,7 @@ Exceptions raised by an awaited promise propagate through `co_await` and can be 
 
 Promise<int> MightFail();
 
-Promise<void> Demo() {
+auto Demo = MakePromise([] -> Promise<void> {
 	try {
 		auto value = co_await MightFail();
 		(void)value;
@@ -379,7 +528,7 @@ Promise<void> Demo() {
 		(void)ex;
 	}
 	co_return;
-}
+});
 ```
 
 Then argument rules:
@@ -432,13 +581,17 @@ auto chain = MakePromise([]() -> Promise<int> { co_return 2; })
 (void)co_await chain; // co_await type follows the same rules
 ```
 
-## Done, Value, Exception
+## Done, Resolved, Rejected, Value, Exception, Awaiters, UseCount
 
 These methods let you inspect a promise state without awaiting it:
 
 - `Done()` returns `true` when the promise is resolved or rejected.
+- `Resolved()` returns `true` when the promise completed successfully.
+- `Rejected()` returns `true` when the promise completed with an exception.
 - `Value()` returns the resolved value (only valid when resolved).
 - `Exception()` returns the stored exception (only meaningful when rejected).
+- `Awaiters()` returns the number of coroutines currently waiting on the promise.
+- `UseCount()` returns the total number of awaiter registrations observed by that promise.
 
 ```cpp
 #include <promise/promise.h>
@@ -446,8 +599,13 @@ These methods let you inspect a promise state without awaiting it:
 auto prom = MakePromise([]() -> Promise<int> { co_return 10; });
 
 if (prom.Done()) {
-	auto value = prom.Value();
-	(void)value;
+	if (prom.Resolved()) {
+		auto value = prom.Value();
+		(void)value;
+	} else if (prom.Rejected()) {
+		auto exception = prom.Exception();
+		(void)exception;
+	}
 }
 ```
 
@@ -458,10 +616,27 @@ Warnings:
 - `Value()` is only valid for resolved promises; `Exception()` is only meaningful for rejected
   promises. Prefer `co_await` or `Then`/`Catch` for correct flow.
 
+## `[[nodiscard]]` and detached chains
+
+`MakePromise`, `Then`, `Catch`, `Finally`, `MakeRPromise`, and the queue/pool dispatch helpers are
+annotated so the compiler warns if you create a promise and immediately discard it.
+
+If you intentionally do not need the returned handle, call `Detach()` explicitly:
+
+```cpp
+MakePromise([]() -> Promise<void> {
+	co_return;
+}).Finally([]() {
+	// Cleanup only.
+}).Detach();
+```
+
 ## Detach
 
 `Detach()` transfers ownership and lets a promise run without keeping a handle to it. Use it for
 fire-and-forget chains when you do not need to await or inspect the result.
+
+Without `Detach()`, destroying an unfinished `WPromise` waits for the promise chain to complete.
 
 ```cpp
 #include <promise/promise.h>
