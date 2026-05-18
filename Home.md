@@ -1,20 +1,37 @@
 <p align="center">
-    <a href="https://github.com/alx-home/promise/actions/workflows/build.yml">
-        <img alt="Build" src="https://github.com/alx-home/promise/actions/workflows/build.yml/badge.svg">
+    <a style="text-decoration: none; display: inline-block;" href="https://github.com/alx-home/JSProCPP/actions/workflows/build.yml">
+        <img alt="Build" src="https://github.com/alx-home/JSProCPP/actions/workflows/build.yml/badge.svg">
     </a>
-    <a href="https://sonarqube.alex-home.fr/dashboard?id=alx-home_promise_4d0d1d2f-bd15-4ba9-8b0e-1b25f4b783ce">
+    <a style="text-decoration: none; display: inline-block;" href="https://sonarqube.alex-home.fr/dashboard?id=alx-home_promise_4d0d1d2f-bd15-4ba9-8b0e-1b25f4b783ce">
         <img alt="Quality Gate Status" src="https://sonarqube.alex-home.fr/api/project_badges/measure?project=alx-home_promise_4d0d1d2f-bd15-4ba9-8b0e-1b25f4b783ce&metric=alert_status&token=sqb_9fa9f23299ff58970210cbc2e5dc06ee9da6dc09">
     </a>
 </p>
-
 <p align="center">
-	<img src="https://github.com/alx-home/promise/blob/master/.github/logo.svg" alt="alx-home promise logo" width="560">
+    <a style="text-decoration: none; display: inline-block;" href="https://sonarqube.alex-home.fr/dashboard?id=alx-home_promise_4d0d1d2f-bd15-4ba9-8b0e-1b25f4b783ce">
+        <img alt="Coverage" src="https://sonarqube.alex-home.fr/api/project_badges/measure?project=alx-home_promise_4d0d1d2f-bd15-4ba9-8b0e-1b25f4b783ce&metric=coverage&token=sqb_9fa9f23299ff58970210cbc2e5dc06ee9da6dc09">
+    </a>
+    <a style="text-decoration: none; display: inline-block;" href="https://sonarqube.alex-home.fr/dashboard?id=alx-home_promise_4d0d1d2f-bd15-4ba9-8b0e-1b25f4b783ce">
+        <img alt="Duplicated Lines (%)" src="https://sonarqube.alex-home.fr/api/project_badges/measure?project=alx-home_promise_4d0d1d2f-bd15-4ba9-8b0e-1b25f4b783ce&metric=duplicated_lines_density&token=sqb_9fa9f23299ff58970210cbc2e5dc06ee9da6dc09">
+    </a>
+    <a style="text-decoration: none; display: inline-block;" href="https://sonarqube.alex-home.fr/dashboard?id=alx-home_promise_4d0d1d2f-bd15-4ba9-8b0e-1b25f4b783ce">
+        <img alt="Security Hotspots" src="https://sonarqube.alex-home.fr/api/project_badges/measure?project=alx-home_promise_4d0d1d2f-bd15-4ba9-8b0e-1b25f4b783ce&metric=security_hotspots&token=sqb_9fa9f23299ff58970210cbc2e5dc06ee9da6dc09">
+    </a>
+    <a style="text-decoration: none; display: inline-block;" href="https://sonarqube.alex-home.fr/dashboard?id=alx-home_promise_4d0d1d2f-bd15-4ba9-8b0e-1b25f4b783ce">
+        <img alt="Security Issues" src="https://sonarqube.alex-home.fr/api/project_badges/measure?project=alx-home_promise_4d0d1d2f-bd15-4ba9-8b0e-1b25f4b783ce&metric=software_quality_security_issues&token=sqb_9fa9f23299ff58970210cbc2e5dc06ee9da6dc09">
+    </a>
+    <a style="text-decoration: none; display: inline-block;" href="https://sonarqube.alex-home.fr/dashboard?id=alx-home_promise_4d0d1d2f-bd15-4ba9-8b0e-1b25f4b783ce">
+        <img alt="Reliability Rating" src="https://sonarqube.alex-home.fr/api/project_badges/measure?project=alx-home_promise_4d0d1d2f-bd15-4ba9-8b0e-1b25f4b783ce&metric=software_quality_reliability_rating&token=sqb_9fa9f23299ff58970210cbc2e5dc06ee9da6dc09">
+    </a>
 </p>
 
-<h1 align="center">alx-home promise</h1>
+<p align="center">
+	<img src="https://github.com/alx-home/JSProCpp/blob/master/.github/logo.svg" alt="alx-home promise logo" width="560">
+</p>
+
+<h1 align="center">alx-home JSProCPP</h1>
 
 <p align="center">
-<strong>JavaScript‑style Promises for modern C++20 — coroutine‑native, fully thread‑safe, and designed for human‑friendly async code.</strong>
+<strong>JavaScript‑style Promises for modern c++23 — coroutine‑native, fully thread‑safe, and designed for human‑friendly async code.</strong>
 </p>
 
 <p align="center">
@@ -25,7 +42,7 @@ Chain with <code>Then</code>, recover with <code>Catch</code>, clean up with <co
 
 ## Why this library exists
 
-C++20 coroutines are powerful, but the ecosystem around them is still low‑level and hard to use.  
+c++20 coroutines are powerful, but the ecosystem around them is still low‑level and hard to use.  
 JavaScript, on the other hand, nailed the ergonomics of async programming years ago.
 
 This library brings that experience to C++:
@@ -93,9 +110,100 @@ You can safely resolve, reject, chain, and `co_await` promises from **any thread
 
 ## Requirements
 
-- C++20 compiler.
-- CMake 3.20+.
-- Dependency: `alx-home::cpp_utils` (linked by CMake).
+- `C++23` compiler (GCC 14+, Clang 17+, MSVC 19.36+).
+- `CMake 3.20+`.
+- `Conan 2.x` or `vcpkg` (optional, for dependency management).
+- `Git` access if CMake needs to fetch **build_tools** or **cpp_utils** automatically.
+
+## Install instructions
+
+Choose one of the following installation methods.
+
+#### Option 1: `Conan`
+
+Use Conan 2 with `CMakeDeps` and `CMakeToolchain`:
+
+```text
+[requires]
+alx-promise/1.6.0
+
+[generators]
+CMakeDeps
+CMakeToolchain
+```
+
+Then configure your project with Conan's generated toolchain:
+
+```powershell
+conan install . -s build_type=Debug --build=missing
+cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=build/Debug/generators/conan_toolchain.cmake
+cmake --build build
+```
+
+Example CMake usage:
+
+```cmake
+find_package(alx-promise CONFIG REQUIRED)
+
+target_link_libraries(your_target PRIVATE alx-home::promise)
+```
+
+#### Option 2: `vcpkg`
+
+You can also install this library with `vcpkg`.
+
+The custom registry used for this package is `github.com/alx-home/vcpkg-registry`.
+
+Then configure your project with vcpkg's toolchain:
+
+```powershell
+cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=path\to\vcpkg\scripts\buildsystems\vcpkg.cmake
+# eg: C:/Program Files/Microsoft Visual Studio/18/Community/VC/vcpkg/scripts/buildsystems/vcpkg.cmake
+cmake --build build
+```
+
+Example CMake usage:
+
+```cmake
+find_package(alx-promise CONFIG REQUIRED)
+
+target_link_libraries(your_target PRIVATE alx-home::promise)
+```
+
+#### Option 3: CMake (`FetchContent`)
+
+Add `promise` directly to your CMake project:
+
+- If `win32_library` / `win32_executable` are not available, `promise` automatically fetches `build_tools`.
+- If `alx-home::cpp_utils` is not available, `promise` automatically fetches that dependency as well.
+
+```cmake
+include(FetchContent)
+
+FetchContent_Declare(
+	alx_home_promise
+	GIT_REPOSITORY https://github.com/alx-home/JSProCpp.git
+	GIT_TAG release
+)
+
+FetchContent_MakeAvailable(alx_home_promise)
+
+target_link_libraries(your_target PRIVATE alx-home::promise)
+```
+
+### Usage examples
+
+Usage examples can be found at: https://github.com/alx-home/JSProCPP_exemples
+
+> ⚠️ Warning: that example repository has not been formally reviewed and was generated with Copilot assistance.
+
+### Useful cache variables
+
+- `PROMISE_BUILD_TESTS=OFF` disables the local `promise_test` executable. This is `OFF` by default when `promise` is added as a subproject.
+- `PROMISE_FETCH_BUILD_TOOLS=OFF` means the caller must provide `win32_library` and `win32_executable`.
+- `PROMISE_BUILD_TOOLS_GIT_REPOSITORY` and `PROMISE_BUILD_TOOLS_GIT_TAG` allow pinning or mirroring the helper repository.
+- `PROMISE_FETCH_CPP_UTILS=OFF` means the caller must provide `alx-home::cpp_utils`.
+- `PROMISE_CPP_UTILS_GIT_REPOSITORY` and `PROMISE_CPP_UTILS_GIT_TAG` allow pinning or mirroring the dependency source.
 
 ## Quick start
 
@@ -281,9 +389,8 @@ auto err2 = MakeReject<Promise<int>, std::runtime_error>("failed fast"); // Same
 
 // -----------------------------------------------------------------------------
 // CVPromise — coroutine‑friendly condition‑variable style primitive
-// - co_await *ready     waits until the notifier signals
+// - co_await *ready     waits until the notifier signals (Notify)
 // - Notify()            resolves all current waiters (one‑shot signal)
-// - Reset()             resolves current waiters AND arms the next wait cycle
 // - Destroying or rejecting the notifier throws CVPromise::End in waiters
 // -----------------------------------------------------------------------------
 
@@ -292,32 +399,31 @@ CVPromise ready;
 // Notify all current waiters (one‑shot)
 ready.Notify();
 
-// Reset the CVPromise:
-// - prepares the next wait cycle for future waiters
-// - If the current promise is still pending, this function is a no-op.
-ready.Reset();
-
 // Wait for Notify()
 co_await *ready;  
 
 // -----------------------------------------------------------------------------
 // StatePromise — coroutine‑friendly state-transition primitive
-// - Ready()      signals the "ready" state (non‑terminal)
-// - Done()       signals the "done" state (terminal)
+// - Ready()      signals the "ready" state (non‑terminal, can be reused after Reset)
+// - Done()       signals the "done" state (terminal, unblocks all waiters)
 // - Wait()       waits for either Ready or Done
 // - WaitReady()  waits specifically for Ready
 // - WaitDone()   waits specifically for Done
+// - WaitDoneWithReject() waits for Done and rejects with End
+// - WaitWithReject() waits for Ready or rejects with End if Done comes first
 // - IsDone()     returns true only if the state has reached the Done state
-// - Reset()      returns the state to its initial (not ready, not done) form
+// - Reset()      returns the state to its initial (not ready, not done) form for reuse
 // -----------------------------------------------------------------------------
 StatePromise state;
 
-state.Ready();               // Signal the Ready state
-state.Done();                // Transition to the Done state (terminal)
+state.Ready();               // Signal the Ready state (non-terminal)
+state.Done();                // Transition to the Done state (terminal, unblocks all waiters)
 
-co_await state.Wait();       // Waits for Ready or Done
-co_await state.WaitReady();  // Waits until Ready is signaled
-co_await state.WaitDone();   // Waits until Done is signaled
+co_await state.Wait();           // Waits for Ready or Done
+co_await state.WaitReady();      // Waits until Ready is signaled
+co_await state.WaitDone();       // Waits until Done is signaled
+co_await state.WaitDoneWithReject(); // Waits for Done, rejects with End
+co_await state.WaitWithReject();     // Waits for Ready, or rejects with End if Done comes first
 
 [[maybe_unused]] bool done = state.IsDone();  // true only if Done() was signaled
 
@@ -605,8 +711,8 @@ Return-type rules for `Race`:
 
 ## `CVPromise` for async notification
 
-`CVPromise` is a small condition-variable-style helper for coroutines. Include it with
-`#include <promise/CVPromise.h>` when you want one or more coroutines to wait for a signal.
+`CVPromise` is a coroutine-friendly condition-variable style helper for async notification.
+Include it with `#include <promise/CVPromise.h>` when you want one or more coroutines to wait for a signal.
 
 ```cpp
 #include <promise/CVPromise.h>
@@ -614,31 +720,27 @@ Return-type rules for `Race`:
 CVPromise ready;
 
 WPromise waiter{[&]() -> Promise<void> {
-	try {
-		co_await *ready;
-	} catch (const CVPromise::End&) {
-		// The notifier was destroyed or rejected.
-	}
-	co_return;
+    try {
+        co_await *ready; // or co_await ready.Wait();
+    } catch (const CVPromise::End&) {
+        // The notifier was destroyed, or rejected.
+    }
+    co_return;
 }};
 
 ready.Notify(); // resolves the current waiters
-ready.Reset();  // resolves current waiters and arms the next wait
 ```
 
 Notes:
 
-- `Wait()` returns a `WPromise<void>` and `CVPromise` can also be used directly in `co_await`.
-- `operator*()` returns the current `WPromise<void>`, so `co_await *ready;` is equivalent to `co_await ready.Wait();`.
-- `operator->()` gives access to the underlying promise handle for inspection such as `ready->Resolved()`.
-- `Notify()` resolves the current wait state.
-- `Reset()` resolves the current waiters and creates a fresh wait state for the next cycle.
-- Destroying a `CVPromise` rejects outstanding waiters with `CVPromise::End`.
+- `Wait()` returns a `WPromise<void>`; `CVPromise` can also be used directly in `co_await` via `operator*()`.
+- `Notify()` resolves all current waiters (one-shot signal).
+- Destroying or rejecting a `CVPromise` rejects outstanding waiters with `CVPromise::End`.
 
 ## `StatePromise` for ready/done workflows
 
-`StatePromise` combines two `CVPromise` instances into a small helper for state-machine style
-coordination between coroutines.
+`StatePromise` is a coroutine-friendly state-transition primitive for coordinating ready/done workflows.
+It combines two `CVPromise` instances to allow explicit signaling and waiting for "ready" and "done" states.
 
 ```cpp
 #include <promise/StatePromise.h>
@@ -646,27 +748,43 @@ coordination between coroutines.
 StatePromise state;
 
 WPromise worker{[&]() -> Promise<void> {
-	co_await state.WaitReady();
-	// Start work after the state becomes ready.
-	co_await state.WaitDone();
-	co_return;
+    co_await state.WaitReady(); // Wait for Ready
+    // ... do work ...
+    co_await state.WaitDone();  // Wait for Done
+    co_return;
 }};
 
-state.Ready();
-state.Done();
+state.Ready(); // Signal the Ready state (non-terminal)
+state.Done();  // Signal the Done state (terminal, unblocks all waiters)
 
 if (state.IsDone()) {
-	// ready/done cycle is complete
+    // ready/done cycle is complete
 }
+
+// Wait for Ready or Done (whichever comes first)
+co_await state.Wait();
+
+// Wait for Ready, or reject with End if Done comes first
+co_await state.WaitWithReject();
+
+// Wait for Done, or reject with End
+co_await state.WaitDoneWithReject();
+
+// Reset to initial state (neither Ready nor Done)
+state.Reset();
 ```
 
 Methods:
 
+- `Ready()` signals the ready state (non-terminal).
+- `Done()` signals the done state (terminal, unblocks all waiters).
 - `WaitReady()` waits until `Ready()` is called.
 - `WaitDone()` waits until `Done()` is called.
-- `Wait()` races ready/done and resolves when one of them happens first.
-- `Reset()` arms the helper again for the next cycle.
+- `Wait()` resolves when either `Ready()` or `Done()` is called.
+- `WaitWithReject()` resolves when `Ready()` is called, or rejects with `End` if `Done()` comes first.
+- `WaitDoneWithReject()` waits for `Done()` and rejects with `End`.
 - `IsDone()` returns `true` once the done state has been reached.
+- `Reset()` returns the state to its initial (not ready, not done) form for reuse.
 
 Destroying a `StatePromise` calls `Done()` so waiting coroutines are unblocked.
 
